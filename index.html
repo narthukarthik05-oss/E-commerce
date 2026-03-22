@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>My Store</title>
+
+<style>
+body { font-family: Arial; margin: 0; background: #f1f3f6; }
+
+header {
+  background:#2874f0;
+  color:white;
+  padding:15px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+
+header input {
+  width:40%;
+  padding:8px;
+}
+
+.container { padding:20px; }
+
+.grid {
+  display:grid;
+  grid-template-columns: repeat(4,1fr);
+  gap:20px;
+}
+
+.card {
+  background:white;
+  padding:10px;
+  border-radius:8px;
+  cursor:pointer;
+}
+
+.card img {
+  width:100%;
+  height:150px;
+  object-fit:cover;
+}
+
+button {
+  padding:8px;
+  border:none;
+  background:#fb641b;
+  color:white;
+  cursor:pointer;
+}
+
+.hidden { display:none; }
+.qty { display:flex; gap:10px; }
+</style>
+
+</head>
+
+<body>
+
+<header>
+  <h2>My Store 🛍️</h2>
+  <input type="text" id="search" placeholder="Search products...">
+  <div>
+    <button onclick="showPage('home')">Home</button>
+    <button onclick="showPage('cart')">Cart 🛒</button>
+  </div>
+</header>
+
+<div class="container">
+
+<div id="home">
+  <div class="grid" id="products"></div>
+</div>
+
+<div id="details" class="hidden">
+  <h2 id="dName"></h2>
+  <img id="dImg" width="300">
+  <h3 id="dPrice"></h3>
+  <p id="dDesc"></p>
+  <button onclick="addToCart(currentProduct)">Add to Cart</button>
+</div>
+
+<div id="cart" class="hidden">
+  <h2>Cart</h2>
+  <div id="cartItems"></div>
+  <h3 id="total"></h3>
+  <button onclick="showPage('checkout')">Proceed to Payment</button>
+</div>
+
+<div id="checkout" class="hidden">
+  <h2>Checkout</h2>
+  <input placeholder="Name"><br><br>
+  <input placeholder="Address"><br><br>
+  <button onclick="pay()">Pay Now</button>
+</div>
+
+</div>
+
+<script>
+
+// REAL PRODUCT IMAGES (FIXED LINKS)
+const images = {
+  Phone: [
+    "https://m.media-amazon.com/images/I/61cwywLZR-L.jpg",
+    "https://m.media-amazon.com/images/I/61RZDb2mQxL.jpg",
+    "https://m.media-amazon.com/images/I/61amb0CfMGL.jpg"
+  ],
+  Laptop: [
+    "https://m.media-amazon.com/images/I/61Qe0euJJZL.jpg",
+    "https://m.media-amazon.com/images/I/71f5Eu5lJSL.jpg"
+  ],
+  Shoes: [
+    "https://static.nike.com/a/images/t_PDP_1280_v1/f_auto,q_auto:eco/air-zoom-pegasus.jpg",
+    "https://assets.adidas.com/images/w_600,f_auto,q_auto/shoes.jpg"
+  ],
+  Headphones: [
+    "https://m.media-amazon.com/images/I/61vZzZs0XPL.jpg",
+    "https://m.media-amazon.com/images/I/61kFL7ywsZS.jpg"
+  ],
+  Watch: [
+    "https://m.media-amazon.com/images/I/71vFKBpKakL.jpg"
+  ],
+  Camera: [
+    "https://m.media-amazon.com/images/I/81r+LN1f2AL.jpg"
+  ],
+  TV: [
+    "https://m.media-amazon.com/images/I/71LJJrKbezL.jpg"
+  ]
+};
+
+let brands = ["Apple","Samsung","Nike","Adidas","Sony","Dell","HP","Boat","Puma","Lenovo"];
+let categories = Object.keys(images);
+
+let products = [];
+
+for(let i=1;i<=120;i++){
+  let category = categories[i % categories.length];
+  let name = brands[i % brands.length] + " " + category + " " + i;
+
+  let imgArr = images[category];
+  let img = imgArr[i % imgArr.length];
+
+  products.push({
+    id:i,
+    name:name,
+    price:Math.floor(Math.random()*80000)+1000,
+    image:img,
+    desc:"High quality "+name+" with premium build and performance."
+  });
+}
+
+let cart = JSON.parse(localStorage.getItem("cart")) || [];
+let currentProduct = null;
+
+// DISPLAY
+function displayProducts(data){
+  let html="";
+  data.forEach(p=>{
+    html+=`
+    <div class="card" onclick="showDetails(${p.id})">
+      <img src="${p.image}">
+      <h4>${p.name}</h4>
+      <p>₹${p.price}</p>
+    </div>`;
+  });
+  document.getElementById("products").innerHTML = html;
+}
+
+// DETAILS
+function showDetails(id){
+  let p = products.find(x=>x.id===id);
+  currentProduct = id;
+
+  dName.innerText = p.name;
+  dImg.src = p.image;
+  dPrice.innerText = "₹"+p.price;
+  dDesc.innerText = p.desc;
+
+  showPage("details");
+}
+
+// CART
+function addToCart(id){
+  let item = cart.find(x=>x.id===id);
+  if(item) item.qty++;
+  else cart.push({id:id, qty:1});
+
+  localStorage.setItem("cart", JSON.stringify(cart));
+  alert("Added to Cart ✅");
+}
+
+function showCart(){
+  let html="";
+  let total=0;
+
+  cart.forEach(item=>{
+    let p = products.find(x=>x.id===item.id);
+    total += p.price * item.qty;
+
+    html+=`
+    <div>
+      <p>${p.name} - ₹${p.price}</p>
+      <div class="qty">
+        <button onclick="changeQty(${item.id},-1)">-</button>
+        ${item.qty}
+        <button onclick="changeQty(${item.id},1)">+</button>
+        <button onclick="removeItem(${item.id})">❌</button>
+      </div>
+    </div>`;
+  });
+
+  cartItems.innerHTML = html;
+  totalEl.innerText = "Total: ₹"+total;
+}
+
+function changeQty(id,change){
+  let item = cart.find(x=>x.id===id);
+  item.qty += change;
+  if(item.qty<=0) cart = cart.filter(x=>x.id!==id);
+  localStorage.setItem("cart", JSON.stringify(cart));
+  showCart();
+}
+
+function removeItem(id){
+  cart = cart.filter(x=>x.id!==id);
+  localStorage.setItem("cart", JSON.stringify(cart));
+  showCart();
+}
+
+// NAV
+function showPage(page){
+  ["home","cart","checkout","details"].forEach(p=>{
+    document.getElementById(p).classList.add("hidden");
+  });
+  document.getElementById(page).classList.remove("hidden");
+  if(page==="cart") showCart();
+}
+
+// SEARCH
+search.addEventListener("input", e=>{
+  let val = e.target.value.toLowerCase();
+  displayProducts(products.filter(p=>p.name.toLowerCase().includes(val)));
+});
+
+// PAYMENT
+function pay(){
+  alert("Payment Successful 🎉");
+  cart=[];
+  localStorage.removeItem("cart");
+  showPage("home");
+}
+
+// INIT
+displayProducts(products);
+
+</script>
+
+</body>
+</html>
